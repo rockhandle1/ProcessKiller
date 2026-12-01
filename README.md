@@ -1,7 +1,7 @@
 # ProcessKiller
 Process killer continuously monitors for a program on your Windows computer by process name. If it detects it running, it will request termination.
 
-# Usage
+## Usage
 - Open a powershell or cmd window
 - Run it with ```./ProcessKiller.exe [TargetExeName] --terminate```
 - You can dry run it without --terminate
