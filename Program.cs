@@ -19,6 +19,8 @@ namespace ProcessKiller
             string? conditionName = null;
             string? conditionMode = null;
             bool terminate = false;
+            bool untilTerminate = false;
+            bool terminated = false;
             int waitSeconds = 0;
 
             for (int i = 1; i < args.Length; i++)
@@ -26,6 +28,11 @@ namespace ProcessKiller
                 if (args[i].Equals("--terminate", StringComparison.OrdinalIgnoreCase))
                 {
                     terminate = true;
+                }
+                else if (args[i].Equals("--until-terminate", StringComparison.OrdinalIgnoreCase))
+                {
+                    terminate = true;
+                    untilTerminate = true;
                 }
                 else if (args[i] is "--when-running" or "--when-not-running")
                 {
@@ -72,6 +79,8 @@ namespace ProcessKiller
             if (waitSeconds > 0)
                 Console.WriteLine($"Will wait {waitSeconds} second(s), then recheck the condition.");
 
+            if (untilTerminate)
+                Console.WriteLine("Running until application is terminated.");
             if (!terminate)
                 Console.WriteLine("Dry run: no processes will be terminated.");
 
@@ -86,7 +95,19 @@ namespace ProcessKiller
                     if (shouldAct)
                     {
                         Process[] targets = Process.GetProcessesByName(targetName);
-
+                        if (untilTerminate && targets.Length == 0 && terminated) 
+                        {
+                            //See if the process is closed after 10 seconds
+                            Console.WriteLine("Checking if application has been terminated again after 10 seconds...");
+                            Thread.Sleep(TimeSpan.FromSeconds(10));
+                            targets = Process.GetProcessesByName(targetName);
+                            if (targets.Length == 0) 
+                            {
+                                Console.WriteLine("Application terminated. Exiting ProcessKiller.");
+                                return;
+                            }
+                            terminated = false;
+                        }
                         foreach (Process target in targets)
                         {
                             using (target)
@@ -98,14 +119,12 @@ namespace ProcessKiller
 
                                     if (waitSeconds > 0)
                                     {
-                                        Console.WriteLine(
-                                            $"Waiting {waitSeconds} second(s) before rechecking...");
+                                        Console.WriteLine($"Waiting {waitSeconds} second(s) before rechecking...");
                                         Thread.Sleep(TimeSpan.FromSeconds(waitSeconds));
 
                                         if (!ConditionIsMet(conditionName, conditionMode))
                                         {
-                                            Console.WriteLine(
-                                                "Condition changed; target was not acted on.");
+                                            Console.WriteLine("Condition changed; target was not acted on.");
                                             continue;
                                         }
 
@@ -129,6 +148,7 @@ namespace ProcessKiller
                                         target.Kill();
                                         Console.WriteLine(
                                             $"Termination requested for PID {target.Id}.");
+                                        terminated = true;
                                     }
                                     else
                                     {
@@ -141,8 +161,7 @@ namespace ProcessKiller
                                 }
                                 catch (Win32Exception ex)
                                 {
-                                    Console.WriteLine(
-                                        $"Could not access or terminate the process: {ex.Message}");
+                                    Console.WriteLine($"Could not access or terminate the process: {ex.Message}");
                                 }
                             }
                         }
@@ -182,7 +201,7 @@ namespace ProcessKiller
             Console.WriteLine(
                 "Usage: ProcessKiller <target-name> " +
                 "[<condition-name> --when-running|--when-not-running] " +
-                "[--wait-seconds N] [--terminate]");
+                "[--wait-seconds N] [--terminate|--until-terminate]");
         }
     }
 }
