@@ -4,7 +4,7 @@ Process killer continuously monitors for a program on your Windows computer by p
 ## Usage
 - Open a powershell or cmd window
 - Run it with ```./ProcessKiller.exe [TargetExeName] --terminate```
-	- Alternatively use ```--until-terminate``` to exit ProcessKiller after the application is terminated the first time
+	- Alternatively use ```--until-terminate``` to exit ProcessKiller after the application is terminated for the first time
 - You can dry run it without --terminate or --until-terminate
 
 You may optionally add a condition for if another program is running or not
